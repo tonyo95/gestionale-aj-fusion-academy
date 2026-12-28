@@ -89,6 +89,17 @@ service cloud.firestore {
       match /parti/{n} { allow read, write: if isAdmin(); }
     }
 
+    // ── Richieste dal sito: chiunque può inviarne una (solo i campi del modulo); le legge solo l'amministratore ──
+    match /leads/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['nome','tel','email','msg','corso','livello','giorno','tipo','privacy','createdAt'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() < 120
+        && request.resource.data.get('tel', '') is string && request.resource.data.get('tel', '').size() < 40
+        && request.resource.data.get('email', '') is string && request.resource.data.get('email', '').size() < 160
+        && request.resource.data.get('msg', '') is string && request.resource.data.get('msg', '').size() < 2000
+        && request.resource.data.createdAt == request.time;
+      allow read, delete: if isAdmin();
+    }
+
     // ── Impostazioni e archivio documenti ──
     match /config/cron { allow read, write: if isAdmin(); }
     match /config/{docId} {
